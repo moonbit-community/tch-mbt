@@ -34,15 +34,15 @@ pub fn[T] Tensor::argmax(Self[T]) -> Self[Int64]
 pub fn[T] Tensor::argmin(Self[T]) -> Self[Int64]
 pub fn[T, U] Tensor::exp(Self[T]) -> Self[U]
 pub fn[T : Element] Tensor::get_raw_data(Self[T]) -> Array[T]
-pub fn[T] Tensor::length(Self[T]) -> Int
+pub fn[T] Tensor::length(Self[T]) -> Int32
 pub fn[T, U] Tensor::log(Self[T]) -> Self[U]
 pub fn[T] Tensor::matmul(Self[T], Self[T]) -> Self[T]
 pub fn[T] Tensor::op_add(Self[T], Self[T]) -> Self[T]
 pub fn[T] Tensor::op_mul(Self[T], Self[T]) -> Self[T]
 pub fn[T] Tensor::op_neg(Self[T]) -> Self[T]
 pub fn[T] Tensor::op_sub(Self[T], Self[T]) -> Self[T]
-pub fn[T] Tensor::reshape(Self[T], Array[Int]) -> Self[T]
-pub fn[T] Tensor::shape(Self[T]) -> Array[Int]
+pub fn[T] Tensor::reshape(Self[T], Array[Int32]) -> Self[T]
+pub fn[T] Tensor::shape(Self[T]) -> Array[Int32]
 pub fn[T] Tensor::transpose(Self[T]) -> Self[T]
 pub impl[T] Add for Tensor[T]
 pub impl[T] Eq for Tensor[T]
@@ -57,15 +57,14 @@ type TensorObject
 
 // Traits
 pub(open) trait Element {
-  kind(Self) -> ElementKind
-  elt_size_in_bytes(Self) -> UInt = _
-  c_int(Self) -> Int = _
-  bytes(Array[Self]) -> Bytes
-  to_vec(Bytes) -> Array[Self]
+  fn kind(Self) -> ElementKind
+  fn elt_size_in_bytes(Self) -> UInt32 = _
+  fn c_int(Self) -> Int32 = _
+  fn bytes(Array[Self]) -> Bytes
+  fn to_vec(Bytes) -> Array[Self]
 }
-pub impl Element for Int
+pub impl Element for Int32
 pub impl Element for Int16
 pub impl Element for Int64
 pub impl Element for Float
 pub impl Element for Double
-
