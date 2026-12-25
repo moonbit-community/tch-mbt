@@ -1,8 +1,9 @@
 import {
-  "liuly0322/tch_mbt/torch" @torch,
+  "liuly0322/tch_mbt/torch",
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   link: { "native": { "cc-link-flags": "-ltchproxy" } },
 )
