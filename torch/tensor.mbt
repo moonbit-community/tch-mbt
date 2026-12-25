@@ -24,15 +24,15 @@ pub enum ElementKind {
 
 ///|
 pub(open) trait Element {
-  kind(Self) -> ElementKind
-  elt_size_in_bytes(Self) -> UInt = _
-  c_int(Self) -> Int = _
-  bytes(Array[Self]) -> Bytes
-  to_vec(Bytes) -> Array[Self]
+  fn kind(Self) -> ElementKind
+  fn elt_size_in_bytes(Self) -> UInt32 = _
+  fn c_int(Self) -> Int32 = _
+  fn bytes(Array[Self]) -> Bytes
+  fn to_vec(Bytes) -> Array[Self]
 }
 
 ///|
-impl Element with elt_size_in_bytes(self) {
+impl Element with fn elt_size_in_bytes(self) {
   match self.kind() {
     // ElementKind::Uint8 => 1
     // ElementKind::Int8 => 1
@@ -60,7 +60,7 @@ impl Element with elt_size_in_bytes(self) {
 // These values should be in sync with include/c10/core/ScalarType.h
 
 ///|
-impl Element with c_int(self) {
+impl Element with fn c_int(self) {
   match self.kind() {
     // ElementKind::Uint8 => 0
     // ElementKind::Int8 => 1
@@ -86,77 +86,77 @@ impl Element with c_int(self) {
 }
 
 ///|
-pub impl Element for Int16 with kind(_) {
+pub impl Element for Int16 with fn kind(_) {
   ElementKind::Int16
 }
 
 ///|
-pub impl Element for Int16 with bytes(arr) {
+pub impl Element for Int16 with fn bytes(arr) {
   int_16_array_to_bytes(arr)
 }
 
 ///|
-pub impl Element for Int16 with to_vec(bytes) {
+pub impl Element for Int16 with fn to_vec(bytes) {
   bytes_to_int_16_array(bytes)
 }
 
 ///|
-pub impl Element for Int with kind(_) {
+pub impl Element for Int32 with fn kind(_) {
   ElementKind::Int
 }
 
 ///|
-pub impl Element for Int with bytes(arr) {
+pub impl Element for Int32 with fn bytes(arr) {
   int_array_to_bytes(arr)
 }
 
 ///|
-pub impl Element for Int with to_vec(bytes) {
+pub impl Element for Int32 with fn to_vec(bytes) {
   bytes_to_int_array(bytes)
 }
 
 ///|
-pub impl Element for Int64 with kind(_) {
+pub impl Element for Int64 with fn kind(_) {
   ElementKind::Int64
 }
 
 ///|
-pub impl Element for Int64 with bytes(arr) {
+pub impl Element for Int64 with fn bytes(arr) {
   int_64_array_to_bytes(arr)
 }
 
 ///|
-pub impl Element for Int64 with to_vec(bytes) {
+pub impl Element for Int64 with fn to_vec(bytes) {
   bytes_to_int_64_array(bytes)
 }
 
 ///|
-pub impl Element for Float with kind(_) {
+pub impl Element for Float with fn kind(_) {
   ElementKind::Float
 }
 
 ///|
-pub impl Element for Float with bytes(arr) {
+pub impl Element for Float with fn bytes(arr) {
   float_array_to_bytes(arr)
 }
 
 ///|
-pub impl Element for Float with to_vec(bytes) {
+pub impl Element for Float with fn to_vec(bytes) {
   bytes_to_float_array(bytes)
 }
 
 ///|
-pub impl Element for Double with kind(_) {
+pub impl Element for Double with fn kind(_) {
   ElementKind::Double
 }
 
 ///|
-pub impl Element for Double with bytes(arr) {
+pub impl Element for Double with fn bytes(arr) {
   double_array_to_bytes(arr)
 }
 
 ///|
-pub impl Element for Double with to_vec(bytes) {
+pub impl Element for Double with fn to_vec(bytes) {
   bytes_to_double_array(bytes)
 }
 
@@ -171,7 +171,7 @@ pub fn[T : Element] Tensor::get_raw_data(self : Tensor[T]) -> Array[T] {
 }
 
 ///|
-pub fn[T] Tensor::reshape(self : Tensor[T], dims : Array[Int]) -> Tensor[T] {
+pub fn[T] Tensor::reshape(self : Tensor[T], dims : Array[Int32]) -> Tensor[T] {
   let ndims = dims.length().reinterpret_as_uint()
   let dims = dims.map(fn(x) { x.to_int64() }) |> int_64_array_to_bytes
   let object = reshape_ffi(self.object, dims, ndims)
@@ -215,27 +215,27 @@ pub fn[T] Tensor::op_neg(self : Tensor[T]) -> Tensor[T] {
 }
 
 ///|
-pub impl[T] Eq for Tensor[T] with equal(self : Tensor[T], other : Tensor[T]) {
+pub impl[T] Eq for Tensor[T] with fn equal(self : Tensor[T], other : Tensor[T]) {
   equal_tensors_ffi(self.object, other.object) == 1
 }
 
 ///|
-pub impl[T] Add for Tensor[T] with add(self : Tensor[T], other : Tensor[T]) {
+pub impl[T] Add for Tensor[T] with fn add(self : Tensor[T], other : Tensor[T]) {
   self.op_add(other)
 }
 
 ///|
-pub impl[T] Sub for Tensor[T] with sub(self : Tensor[T], other : Tensor[T]) {
+pub impl[T] Sub for Tensor[T] with fn sub(self : Tensor[T], other : Tensor[T]) {
   self.op_sub(other)
 }
 
 ///|
-pub impl[T] Mul for Tensor[T] with mul(self : Tensor[T], other : Tensor[T]) {
+pub impl[T] Mul for Tensor[T] with fn mul(self : Tensor[T], other : Tensor[T]) {
   self.op_mul(other)
 }
 
 ///|
-pub impl[T] Neg for Tensor[T] with neg(self : Tensor[T]) {
+pub impl[T] Neg for Tensor[T] with fn neg(self : Tensor[T]) {
   self.op_neg()
 }
 
@@ -258,12 +258,12 @@ pub fn[T] Tensor::transpose(self : Tensor[T]) -> Tensor[T] {
 }
 
 ///|
-pub fn[T] Tensor::length(self : Tensor[T]) -> Int {
+pub fn[T] Tensor::length(self : Tensor[T]) -> Int32 {
   get_tensor_length_ffi(self.object)
 }
 
 ///|
-pub fn[T] Tensor::shape(self : Tensor[T]) -> Array[Int] {
+pub fn[T] Tensor::shape(self : Tensor[T]) -> Array[Int32] {
   get_tensor_shape_ffi(self.object) |> bytes_to_int_array
 }
 
@@ -280,7 +280,7 @@ pub fn[T] Tensor::argmax(self : Tensor[T]) -> Tensor[Int64] {
 }
 
 ///|
-pub impl[T : Element + Show] Show for Tensor[T] with output(self, logger) {
+pub impl[T : Element + Show] Show for Tensor[T] with fn output(self, logger) {
   let shape = self.shape().rev()
   let vec = self.get_raw_data()
   logger.write_string("Tensor(")
@@ -324,10 +324,10 @@ pub impl[T : Element + Show] Show for Tensor[T] with output(self, logger) {
 ///|
 fn[T] at_tensor_of_data(
   data_ptr : Bytes,
-  dims : Array[Int],
-  ndims : UInt,
-  element_size_in_bytes : UInt,
-  _type : Int,
+  dims : Array[Int32],
+  ndims : UInt32,
+  element_size_in_bytes : UInt32,
+  _type : Int32,
 ) -> Tensor[T] {
   let dims = dims.map(fn(x) { x.to_int64() }) |> int_64_array_to_bytes
   let object = at_tensor_of_data_ffi(
