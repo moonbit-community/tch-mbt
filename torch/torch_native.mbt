@@ -9,9 +9,9 @@ type ModelObject
 extern "C" fn at_tensor_of_data_ffi(
   data_ptr : Bytes,
   dims : Bytes,
-  ndims : UInt,
-  element_size_in_bytes : UInt,
-  _type : Int,
+  ndims : UInt32,
+  element_size_in_bytes : UInt32,
+  _type : Int32,
 ) -> TensorObject = "at_tensor_of_data_internal"
 
 ///|
@@ -65,7 +65,7 @@ extern "C" fn sub_tensors_ffi(
 extern "C" fn equal_tensors_ffi(
   tensor_obj_a : TensorObject,
   tensor_obj_b : TensorObject,
-) -> Int = "equal_tensors_internal"
+) -> Int32 = "equal_tensors_internal"
 
 ///|
 #borrow(tensor_obj_a, tensor_obj_b)
@@ -90,12 +90,12 @@ extern "C" fn transpose_tensor_ffi(tensor_obj : TensorObject) -> TensorObject = 
 extern "C" fn reshape_ffi(
   tensor_obj : TensorObject,
   dims : Bytes,
-  ndims : UInt,
+  ndims : UInt32,
 ) -> TensorObject = "reshape_internal"
 
 ///|
 #borrow(tensor_obj)
-extern "C" fn get_tensor_length_ffi(tensor_obj : TensorObject) -> Int = "get_tensor_length_internal"
+extern "C" fn get_tensor_length_ffi(tensor_obj : TensorObject) -> Int32 = "get_tensor_length_internal"
 
 ///|
 #borrow(tensor_obj)

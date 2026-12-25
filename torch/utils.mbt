@@ -60,9 +60,9 @@ fn double_array_to_bytes(doubles : Array[Double]) -> Bytes {
 }
 
 ///|
-fn bytes_to_int_array(bytes : Bytes) -> Array[Int] {
+fn bytes_to_int_array(bytes : Bytes) -> Array[Int32] {
   let n = bytes.length() / 4
-  let ints : Array[Int] = Array::new(capacity=n)
+  let ints : Array[Int32] = Array::new(capacity=n)
   for i in 0..<n {
     let i = i * 4
     let int = bytes[i].to_uint() +
@@ -75,7 +75,7 @@ fn bytes_to_int_array(bytes : Bytes) -> Array[Int] {
 }
 
 ///|
-fn int_array_to_bytes(ints : Array[Int]) -> Bytes {
+fn int_array_to_bytes(ints : Array[Int32]) -> Bytes {
   let n = ints.length()
   let bytes_arr : Array[Byte] = []
   for i in 0..<n {
