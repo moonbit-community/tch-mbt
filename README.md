@@ -16,7 +16,7 @@ A MoonBit wrapper for libtorch, enabling tensor operations and neural network in
 
 ```bash
 moon add liuly0322/tch_mbt
-CMAKE_PREFIX_PATH=/your/path/to/libtorch bash .mooncakes/liuly0322/tch_mbt/build.sh
+CMAKE_PREFIX_PATH=/your/path/to/libtorch moon run .mooncakes/liuly0322/tch_mbt/build.mbtx
 ```
 
 Edit your `moon.pkg.json`:
@@ -54,13 +54,13 @@ Run: `moon run src/main --target native`
 ```bash
 git clone https://github.com/moonbit-community/tch-mbt.git
 cd tch-mbt
-CMAKE_PREFIX_PATH=/your/path/to/libtorch bash build.sh
+CMAKE_PREFIX_PATH=/your/path/to/libtorch moon run build.mbtx
 ```
 
-Now edit code in `main/main.mbt` if you want and run `bash run.sh`. Enjoy!
+Now edit code in `main/main.mbt` if you want and run `moon run run.mbtx`. Enjoy!
 
 > [!WARNING]
-> The `moon build` command will fail for [moon#674](https://github.com/moonbitlang/moon/issues/674), but it will successfully generate the executable, see `run.sh` for details.
+> The `moon build` command will fail for [moon#674](https://github.com/moonbitlang/moon/issues/674), but it will successfully generate the executable, see `run.mbtx` for details.
 
 ```moonbit
 // Load a model and do inference on MNIST dataset.

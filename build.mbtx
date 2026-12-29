@@ -1,0 +1,136 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+suberror BuildError {
+  BuildError(String)
+}
+
+///|
+async fn find_script_dir() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if !args.is_empty() {
+    let exe = args[0]
+    match exe.find("/_build/") {
+      Some(idx) => candidates.push(exe[:idx].to_owned())
+      None =>
+        match exe.find("\\_build\\") {
+          Some(idx) => candidates.push(exe[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  if @env.current_dir() is Some(cwd) {
+    candidates.push(cwd)
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<16 {
+      let marker = (cur /
+      @path.Path("libtorch_proxy") /
+      @path.Path("CMakeLists.txt")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  @env.current_dir().unwrap_or(".")
+}
+
+///|
+async fn run_checked(
+  cmd : StringView,
+  args : ArrayView[String],
+  cwd? : StringView,
+) -> Unit {
+  ignore(@process.run(cmd, args, cwd?, accepted_exit_code=code => code == 0))
+}
+
+///|
+fn usage() -> String {
+  "usage: CMAKE_PREFIX_PATH=/path/to/libtorch moon run build.mbtx"
+}
+
+///|
+fn main {
+  try {
+    let argv = @env.args()
+    if argv.length() > 1 {
+      if argv.length() == 2 && (argv[1] == "--help" || argv[1] == "-h") {
+        println(usage())
+        return
+      }
+      @stdio.stderr.text.write(usage() + "\n")
+      @env.exit(1)
+    }
+
+    let script_dir = find_script_dir()
+    let script_path = @path.Path(script_dir)
+
+    // Remove legacy target directory if present.
+    let target_dir = (script_path / @path.Path("target")).to_string()
+    @fs.remove(target_dir, recursive=true, allow_missing=true)
+
+    // Build libtorch_proxy shared library.
+    let proxy_build_dir = (script_path /
+    @path.Path("libtorch_proxy") /
+    @path.Path("build")).to_string()
+    @fs.mkdir(proxy_build_dir, recursive=true, allow_existing=true)
+    run_checked("cmake", [".."], cwd=proxy_build_dir)
+    run_checked("make", ["-j"], cwd=proxy_build_dir)
+
+    let home = match @env.get_env_var("HOME") {
+      Some(v) if !v.is_empty() => v
+      _ => raise BuildError("HOME environment variable is not set")
+    }
+    let moon_lib_dir = (@path.Path(home) /
+    @path.Path(".moon") /
+    @path.Path("lib")).to_string()
+    @fs.mkdir(moon_lib_dir, recursive=true, allow_existing=true)
+
+    let built_lib = (@path.Path(proxy_build_dir) / @path.Path("libtchproxy.so")).to_string()
+    let installed_lib = (@path.Path(moon_lib_dir) / @path.Path("libtchproxy.so")).to_string()
+    let lib_bytes = @fs.read_binary(built_lib)
+    @fs.write_binary(
+      installed_lib,
+      lib_bytes,
+      create_mode=CreateOrTruncate,
+      permission=0o755,
+    )
+
+    // Create symlink for linker to find the library during build.
+    run_checked("sudo", [
+      "ln", "-sf", installed_lib, "/usr/local/lib/libtchproxy.so",
+    ])
+    run_checked("sudo", ["ldconfig"])
+
+    // Run native unit tests.
+    run_checked("moon", ["test", "--target", "native"], cwd=script_dir)
+  } catch {
+    BuildError(msg) => {
+      @stdio.stderr.text.write("build.mbtx: " + msg + "\n") catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+    err => {
+      @stdio.stderr.text.write("build.mbtx: \{err}\n") catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+  }
+}
