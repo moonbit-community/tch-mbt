@@ -1,0 +1,123 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if !args.is_empty() {
+    let exe = args[0]
+    match exe.find("/_build/") {
+      Some(idx) => candidates.push(exe[:idx].to_owned())
+      None =>
+        match exe.find("\\_build\\") {
+          Some(idx) => candidates.push(exe[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  if @env.current_dir() is Some(cwd) {
+    candidates.push(cwd)
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<16 {
+      if @fs.exists((cur / @path.Path("moon.mod")).to_string()) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  @env.current_dir().unwrap_or(".")
+}
+
+///|
+async fn find_main_exe(root : String) -> String? {
+  let root_path = @path.Path(root)
+  let rel_candidates = [
+    "_build/native/debug/build/main/main.exe", "_build/native/release/build/main/main.exe",
+    "target/native/release/build/main/main.exe", "target/native/debug/build/main/main.exe",
+  ]
+  for rel in rel_candidates {
+    let candidate = (root_path / @path.Path(rel)).to_string()
+    if @fs.exists(candidate) {
+      return Some(candidate)
+    }
+  }
+  None
+}
+
+///|
+fn usage() -> String {
+  "usage: moon run run.mbtx"
+}
+
+///|
+fn main {
+  try {
+    let argv = @env.args()
+    if argv.length() > 1 {
+      if argv.length() == 2 && (argv[1] == "--help" || argv[1] == "-h") {
+        println(usage())
+        return
+      }
+      @stdio.stderr.text.write(usage() + "\n")
+      @env.exit(1)
+    }
+
+    let root = find_repo_root()
+    let build_res = @process.run(
+      "moon",
+      ["build", "--target", "native"],
+      cwd=root,
+      stdout=Collect,
+      stderr=Collect,
+    )
+
+    match find_main_exe(root) {
+      Some(exe) => {
+        let run_res = @process.run(exe, [], cwd=root)
+        if run_res.exit_code != 0 {
+          @env.exit(run_res.exit_code)
+        }
+      }
+      None => {
+        let stderr_text = build_res.stderr_text()
+        let stdout_text = build_res.stdout_text()
+        if !stdout_text.is_empty() {
+          @stdio.stderr.text.write(stdout_text)
+        }
+        if !stderr_text.is_empty() {
+          @stdio.stderr.text.write(stderr_text)
+        }
+        @stdio.stderr.text.write(
+          "run.mbtx: built executable main.exe not found after `moon build --target native`\n",
+        )
+        let code = if build_res.exit_code != 0 {
+          build_res.exit_code
+        } else {
+          1
+        }
+        @env.exit(code)
+      }
+    }
+  } catch {
+    err => {
+      @stdio.stderr.text.write("run.mbtx: \{err}\n") catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+  }
+}
